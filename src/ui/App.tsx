@@ -67,7 +67,7 @@ export function App({ cfg, api, entityId, height }: AppProps) {
   const [log, setLog] = useState<LogItem[]>([]);
   const [tab, setTab] = useState<'record' | 'events'>('record');
   const [present, setPresent] = useState(false);
-  const [drawer, setDrawer] = useState(true);
+  const [drawer, setDrawer] = useState(() => typeof window === 'undefined' || window.innerWidth > 1100);
   const [feed, setFeed] = useState<'off' | 'live' | 'offline'>(cfg.events?.ntfyTopic ? 'offline' : 'off');
   const [measures, setMeasures] = useState<Record<string, Measure>>({});
   const [changed, setChanged] = useState(0);
@@ -355,6 +355,16 @@ export function App({ cfg, api, entityId, height }: AppProps) {
 
   return (
     <div className={`ccs${present ? ' present' : ''}${drawer ? '' : ' no-drawer'}`} style={{ ['--ccs-brand' as string]: cfg.brand.color, ['--ccs-height' as string]: height }}>
+      {cfg.notice && (
+        <div className="ccs-notice" role="note">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+            <path d="M7 2h6v2h-1v3.2l4.6 8A2 2 0 0 1 14.9 18H5.1a2 2 0 0 1-1.7-2.8L8 7.2V4H7V2Zm3 2v3.7L7.6 12h4.8L10 7.7V4Z" fill="currentColor" />
+          </svg>
+          <p>
+            <b>{cfg.notice.title}.</b> <span>{cfg.notice.body}</span>
+          </p>
+        </div>
+      )}
       <div className="ccs-top">
         <div className="ccs-camp">
           <label htmlFor="ccs-campaign">Campaign</label>

@@ -58,6 +58,7 @@ Everything is optional. An empty `{}` works on a standard instance. Common setti
 
 - `brand.logo` is a URL or an asset id. With an id, the asset's public link (or its preview) is used.
 - `campaign`, `asset` and `content` hold definition, relation and property names, if your schema differs from the defaults in [`src/core/config.ts`](src/core/config.ts). Property lists are tried in order, and `*_Title` matches any content type prefix.
+- `notice` is the banner at the top that says this is a custom component, not a standard Content Hub feature. Give your own `{ "title": "…", "body": "…" }`, or `false` to hide it. In Present mode only the title shows.
 - **Market filter.** The Market chips come from the market tags on the campaign's images (`asset.marketRelation`, `MarketToAsset` by default). Picking a market shows that market's images plus images tagged for every market (`asset.globalMarkets`, default `Global`, `Group`, `All markets`, or untagged), and picks the first approved image for it. `marketLanguages` is optional: it maps a market to a copy language or culture, so the copy list narrows to that language and the Ad copy in it is picked. Site links and payloads use the picked market. With no market tags, the filter is hidden.
 - `formats` replaces the built-in format list. Each format has `id`, `group`, `name`, `w`, `h`, `lay` (`post`, `tall`, `mpu`, `wide`, `hero` or `strip`), and optional `maxKB`, `q` and `channelMatch`.
 

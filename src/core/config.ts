@@ -7,6 +7,8 @@ import type { Format } from './types';
  */
 export interface SimConfig {
   title: string;
+  /** Banner that says this is a custom component, not a standard Content Hub feature. Set to false to hide it. */
+  notice?: { title: string; body: string } | false;
   campaign: {
     definition: string;
     name: string[];
@@ -75,6 +77,10 @@ export interface SimConfig {
 
 export const DEFAULT_CONFIG: SimConfig = {
   title: 'Channel simulator',
+  notice: {
+    title: 'Custom demo component, not a standard Content Hub feature',
+    body: 'Built for this demo as a Content Hub external component. It reads approved images, copy and dates through Content Hub’s APIs and public links, to show how outside channels such as social, paid media, apps and a CDP could use the same content.',
+  },
   campaign: {
     definition: 'M.CMP.Campaign',
     name: ['Campaign.Name', 'CampaignName', 'Name', 'Title'],
