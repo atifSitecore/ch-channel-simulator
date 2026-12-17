@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>External component harness</title>
+<style>body{margin:0;padding:16px;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#f4f5f7}</style></head>
+<body>
+<p style="margin:0 0 8px;font-size:13px;color:#555">Loads <code>dist/channel-simulator.js</code> exactly as Content Hub does: <code>createExternalRoot(container).render(context)</code>.</p>
+<div id="host"></div>
+<script type="module">
+  const preset = new URLSearchParams(location.search).get('preset') || 'ooredoo';
+  const config = await (await fetch(`/presets/${preset}.json`)).json();
+  const { default: createExternalRoot } = await import('/dist/channel-simulator.js');
+  const root = createExternalRoot(document.getElementById('host'), () => ({}));
+  root.render({ config: { ...config, height: 'calc(100vh - 60px)' }, options: {}, entity: null, user: {}, theme: {} });
+</script>
+</body></html>

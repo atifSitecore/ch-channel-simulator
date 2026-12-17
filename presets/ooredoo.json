@@ -1,0 +1,45 @@
+{
+  "title": "Ooredoo channel simulator",
+  "offer": {
+    "definition": "OOR.Offer",
+    "campaignRelation": "OfferToCampaign",
+    "assetRelation": "OfferToAsset",
+    "name": [
+      "OfferName"
+    ],
+    "code": [
+      "OfferCode"
+    ],
+    "start": [
+      "StartDate"
+    ],
+    "end": [
+      "EndDate"
+    ]
+  },
+  "channel": {
+    "definition": "OOR.DeliveryChannel",
+    "campaignRelation": "DeliveryChannelToCampaign",
+    "name": [
+      "ChannelName"
+    ]
+  },
+  "brand": {
+    "name": "Ooredoo",
+    "color": "#ED1C24",
+    "logo": 106410,
+    "cta": {
+      "en": "See the offer",
+      "ar": "اكتشف العرض",
+      "fr": "Voir l'offre"
+    },
+    "site": "ooredoo.com",
+    "sites": {
+      "Qatar": "ooredoo.qa",
+      "Kuwait": "ooredoo.com.kw",
+      "Oman": "ooredoo.om",
+      "Algeria": "ooredoo.dz",
+      "Tunisia": "ooredoo.tn"
+    }
+  }
+}
