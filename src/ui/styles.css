@@ -157,6 +157,8 @@
   border: 1px solid var(--ccs-rule); background: var(--ccs-paper); border-radius: 999px;
   padding: 4px 12px; min-height: 30px; cursor: pointer; font-size: 13px;
 }
+.ccs-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ccs-chip:focus-visible { outline: 2px solid var(--ccs-brand); outline-offset: 2px; }
 .ccs-chip[aria-pressed='true'] { background: var(--ccs-ink); border-color: var(--ccs-ink); color: #fff; }
 .ccs-summary { margin-inline-start: auto; font-size: 12.5px; color: var(--ccs-graphite); align-self: center; display: flex; gap: 14px; }
 .ccs-summary b { color: var(--ccs-ink); }

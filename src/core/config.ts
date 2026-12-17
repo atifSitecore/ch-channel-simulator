@@ -27,6 +27,8 @@ export interface SimConfig {
     thumbRendition: string;
     /** Public-link resource to prefer (downloadOriginal transforms best). */
     publicLinkResource: string;
+    /** Market tags that count as "every market" (images tagged with these show under any market). */
+    globalMarkets?: string[];
   };
   content: {
     localizationRelation: string;
@@ -60,6 +62,8 @@ export interface SimConfig {
     site?: string;
     sites?: Record<string, string>;
   };
+  /** Market label -> copy language or culture (e.g. "ar" or "ar-QA"), used by the market filter. */
+  marketLanguages?: Record<string, string>;
   events?: {
     /** ntfy.sh topic that Content Hub actions post to. Leave out to turn the live feed off. */
     ntfyTopic?: string;
@@ -89,6 +93,7 @@ export const DEFAULT_CONFIG: SimConfig = {
     rendition: 'downloadOriginal',
     thumbRendition: 'preview',
     publicLinkResource: 'downloadOriginal',
+    globalMarkets: ['Global', 'Group', 'All markets'],
   },
   content: {
     localizationRelation: 'LocalizationToContent',

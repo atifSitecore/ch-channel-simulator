@@ -41,5 +41,12 @@
       "Algeria": "ooredoo.dz",
       "Tunisia": "ooredoo.tn"
     }
+  },
+  "marketLanguages": {
+    "Qatar": "ar",
+    "Kuwait": "ar",
+    "Oman": "ar",
+    "Algeria": "fr",
+    "Tunisia": "fr"
   }
 }

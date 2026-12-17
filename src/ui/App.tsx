@@ -3,7 +3,7 @@ import type { ChApi } from '../core/api';
 import { formatsFor, type SimConfig } from '../core/config';
 import { parseActionBody, subscribeHubSaves, subscribeNtfy, type ChEvent } from '../core/events';
 import { listCampaigns, loadCampaign, resolveLogo } from '../core/loader';
-import { cdpEvent, channelFor, ctaFor, DAY, dayStart, fmtDay, liveWindow, payloadFor, phaseOf, prettyStatus, siteFor } from '../core/logic';
+import { cdpEvent, channelFor, copyFitsMarket, ctaFor, DAY, dayStart, fmtDay, isGlobalAsset, liveWindow, marketsOf, payloadFor, phaseOf, prettyStatus, siteFor } from '../core/logic';
 import { drawCreative, loadImage, renditionUrl } from '../core/render';
 import type { Asset, Campaign, CampaignData, Format, Phase, PhaseKind } from '../core/types';
 import { Creative, displaySize, type Measure } from './Creative';
@@ -60,6 +60,7 @@ export function App({ cfg, api, entityId, height }: AppProps) {
   const [offerId, setOfferId] = useState<number | undefined>();
   const [edits, setEdits] = useState<{ headline?: string; sub?: string; cta?: string }>({});
   const [group, setGroup] = useState<string>('All');
+  const [market, setMarket] = useState<string>('All');
   const [day, setDay] = useState<number>(dayStart(Date.now()));
   const [statusOv, setStatusOv] = useState<Record<number, string>>({});
   const [endOv, setEndOv] = useState<Record<string, string>>({});
@@ -130,6 +131,7 @@ export function App({ cfg, api, entityId, height }: AppProps) {
     setStatusOv({});
     setEndOv({});
     setMeasures({});
+    setMarket('All');
     load(campaignId).then((d) => {
       if (!d) return;
       setAssetId((cur) => (cur && d.assets.some((a) => a.id === cur) ? cur : (d.assets.find((a) => a.isMaster && a.src) ?? d.assets.find((a) => a.src))?.id));
@@ -144,6 +146,29 @@ export function App({ cfg, api, entityId, height }: AppProps) {
   }, [campaignId, load, push]);
 
   /* ---------- derived ---------- */
+  const markets = useMemo(() => (data ? marketsOf(cfg, data.assets) : []), [cfg, data]);
+  const mk = market !== 'All' && markets.includes(market) ? market : undefined;
+  const shownAssets = data ? (mk ? data.assets.filter((a) => a.markets.includes(mk) || isGlobalAsset(cfg, a)) : data.assets) : [];
+  const fitCopy = data && mk ? data.copy.filter((c) => copyFitsMarket(cfg, c, mk)) : data?.copy ?? [];
+  const shownCopy = fitCopy.length ? fitCopy : data?.copy ?? [];
+  const mkLang = mk && cfg.marketLanguages?.[mk] ? langName(cfg.marketLanguages[mk]) : undefined;
+  const pickMarket = (m: string) => {
+    setMarket(m);
+    if (!data) return;
+    const approved = (a: { id: number; status: string }) => (statusOv[a.id] ?? a.status) === cfg.asset.approvedStatus;
+    if (m === 'All') {
+      setAssetId((data.assets.find((a) => a.isMaster && a.src) ?? data.assets.find((a) => a.src))?.id);
+      setCopyId((data.copy.find((c) => c.kind === 'Ad' && c.lang === 'en') ?? data.copy[0])?.id);
+    } else {
+      const own = data.assets.filter((a) => a.markets.includes(m) && a.src);
+      const glob = data.assets.filter((a) => isGlobalAsset(cfg, a) && a.src);
+      setAssetId((own.find(approved) ?? own[0] ?? glob.find((a) => a.isMaster) ?? glob[0])?.id);
+      const fits = data.copy.filter((c) => copyFitsMarket(cfg, c, m));
+      const pool = fits.length ? fits : data.copy;
+      setCopyId((pool.find((c) => c.kind === 'Ad') ?? pool[0])?.id);
+    }
+    setEdits({});
+  };
   const asset = data?.assets.find((a) => a.id === assetId);
   const baseCopy = data?.copy.find((c) => c.id === copyId);
   const offer = data?.offers.find((o) => o.id === offerId);
@@ -291,7 +316,7 @@ export function App({ cfg, api, entityId, height }: AppProps) {
   /* ---------- actions ---------- */
   const showPayload = (f: Format) => {
     if (!data || !asset || !copy || !win) return;
-    const p = payloadFor({ cfg, campaign: data.campaign, asset, copy, offer, win, format: f, url: renditionUrl(asset, f), channel: channelFor(f, data.channels), today: day });
+    const p = payloadFor({ cfg, campaign: data.campaign, asset, copy, offer, win, format: f, url: renditionUrl(asset, f), channel: channelFor(f, data.channels), today: day, market: mk });
     setDialog({ title: `${p.target}: ${f.name}`, note: 'What an integration layer would send for this creative. Account ids are placeholders. Everything under "contenthub" comes from the Content Hub records.', json: p });
     push({ origin: 'out', title: `Prepared ${p.target} request`, desc: f.name, json: p });
   };
@@ -381,6 +406,26 @@ export function App({ cfg, api, entityId, height }: AppProps) {
               <p className="ccs-note">{data.campaign.brief.slice(0, 260)}{data.campaign.brief.length > 260 ? '…' : ''}</p>
             </div>
           )}
+          {markets.length > 0 && (
+            <div className="ccs-sec">
+              <h2>
+                Market <small>{mk ? `${shownAssets.length} images, ${shownCopy.length} copy` : `${markets.length} markets`}</small>
+              </h2>
+              <div className="ccs-chips" role="group" aria-label="Filter by market">
+                {['All', ...markets].map((m) => (
+                  <button key={m} className="ccs-chip" aria-pressed={(mk ?? 'All') === m} onClick={() => pickMarket(m)}>
+                    {m === 'All' ? 'All markets' : m}
+                  </button>
+                ))}
+              </div>
+              {mk && (
+                <p className="ccs-note" style={{ marginTop: 8 }}>
+                  Showing {mk} images plus images for every market
+                  {mkLang ? (fitCopy.length ? `, and ${mkLang} copy.` : `. No ${mkLang} copy yet, so all copy is shown.`) : '.'}
+                </p>
+              )}
+            </div>
+          )}
           <div className="ccs-sec">
             <h2>
               Image <small>{data ? `${approvedCount} of ${data.assets.length} approved` : ''}</small>
@@ -388,18 +433,18 @@ export function App({ cfg, api, entityId, height }: AppProps) {
             {!data && <div className="ccs-thumbs">{[0, 1, 2, 3].map((i) => <div key={i} className="ccs-skel" style={{ aspectRatio: '4/3.6' }} />)}</div>}
             {data && !data.assets.length && <p className="ccs-note">This campaign has no images yet. Link assets to it in Content Hub, then refresh.</p>}
             <div className="ccs-thumbs">
-              {data?.assets.map((a) => (
+              {shownAssets.map((a) => (
                 <AssetThumb key={a.id} a={a} status={statusOv[a.id] ?? a.status} approved={cfg.asset.approvedStatus} selected={a.id === assetId} onPick={() => setAssetId(a.id)} />
               ))}
             </div>
           </div>
           <div className="ccs-sec">
             <h2>
-              Copy <small>{data ? `${data.copy.length} items` : ''}</small>
+              Copy <small>{data ? (mk && fitCopy.length ? `${shownCopy.length} of ${data.copy.length}` : `${data.copy.length} items`) : ''}</small>
             </h2>
             {data && !data.copy.length && <p className="ccs-note">No copy is linked to this campaign. The creatives use the image title until you link content items.</p>}
             <div className="ccs-copylist">
-              {data?.copy.map((c) => (
+              {shownCopy.map((c) => (
                 <button key={c.id} className="ccs-copy" dir={c.rtl ? 'rtl' : 'ltr'} aria-pressed={c.id === copyId} onClick={() => setCopyId(c.id)}>
                   <span className="ccs-tags" dir="ltr">
                     <span className="ccs-tag">{c.kind}</span>
@@ -523,7 +568,7 @@ export function App({ cfg, api, entityId, height }: AppProps) {
                         cta={cta}
                         pill={pill}
                         phase={phase}
-                        site={siteFor(cfg, asset)}
+                        site={siteFor(cfg, asset, mk)}
                         measure={measures[f.id]}
                         onMeasured={(m) => setMeasures((x) => ({ ...x, [f.id]: m }))}
                         onPayload={() => showPayload(f)}
@@ -585,7 +630,7 @@ export function App({ cfg, api, entityId, height }: AppProps) {
                   {copy && (
                     <details>
                       <summary>Join keys for the CDP and CVM</summary>
-                      <pre>{JSON.stringify(cdpEvent(data.campaign, asset, copy, offer), null, 2)}</pre>
+                      <pre>{JSON.stringify(cdpEvent(data.campaign, asset, copy, offer, mk), null, 2)}</pre>
                     </details>
                   )}
                 </>
@@ -784,4 +829,12 @@ function Proof(p: ProofProps) {
       </figcaption>
     </figure>
   );
+}
+
+function langName(code: string) {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }

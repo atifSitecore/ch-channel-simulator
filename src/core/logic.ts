@@ -46,7 +46,8 @@ export function channelFor(f: Format, channels: Channel[]): Channel | undefined 
 
 export const ctaFor = (cfg: SimConfig, lang: string) => cfg.brand.cta[lang] ?? cfg.brand.cta.en ?? 'Learn more';
 
-export function siteFor(cfg: SimConfig, asset: Asset) {
+export function siteFor(cfg: SimConfig, asset: Asset, market?: string) {
+  if (market && cfg.brand.sites?.[market]) return cfg.brand.sites[market];
   for (const m of asset.markets) if (cfg.brand.sites?.[m]) return cfg.brand.sites[m];
   return cfg.brand.site ?? 'example.com';
 }
@@ -64,13 +65,15 @@ export interface PayloadCtx {
   url?: string;
   channel?: Channel;
   today: number;
+  /** Market picked in the market filter, if any. */
+  market?: string;
 }
 
 /** The request an integration layer would send for this creative. Account ids are placeholders. */
 export function payloadFor(p: PayloadCtx) {
   const { cfg, campaign, asset, copy, offer, win, format: f, url, channel } = p;
-  const market = asset.markets[0] ?? 'Global';
-  const site = siteFor(cfg, asset);
+  const market = p.market ?? asset.markets[0] ?? 'Global';
+  const site = siteFor(cfg, asset, p.market);
   const link = `https://${site}/${slug(campaign.name)}`;
   const cta = ctaFor(cfg, copy.lang);
   const contenthub = {
@@ -142,15 +145,38 @@ export function payloadFor(p: PayloadCtx) {
 }
 
 /** Data-layer event a CDP (Tealium, Segment, Sitecore CDP) would receive: the join keys for audiences. */
-export function cdpEvent(campaign: Campaign, asset: Asset, copy: Copy, offer?: Offer) {
+export function cdpEvent(campaign: Campaign, asset: Asset, copy: Copy, offer?: Offer, market?: string) {
   return {
     event: 'content_impression',
     content_id: `CH-${asset.id}`,
     content_identifier: asset.identifier,
     campaign: campaign.name,
     offer_code: offer?.code ?? null,
-    market: asset.markets[0] ?? null,
+    market: market ?? asset.markets[0] ?? null,
     language: copy.lang,
     content_expiry: asset.expiry ?? null,
   };
+}
+
+/** True when an image is tagged for every market (or not tagged at all). */
+export function isGlobalAsset(cfg: SimConfig, a: Asset) {
+  const g = (cfg.asset.globalMarkets ?? []).map((x) => x.toLowerCase());
+  return !a.markets.length || a.markets.some((m) => g.includes(m.toLowerCase()));
+}
+
+/** Distinct market tags across the campaign's images, global tags left out. */
+export function marketsOf(cfg: SimConfig, assets: Asset[]) {
+  const g = (cfg.asset.globalMarkets ?? []).map((x) => x.toLowerCase());
+  const set = new Set<string>();
+  for (const a of assets) for (const m of a.markets) if (!g.includes(m.toLowerCase())) set.add(m);
+  return [...set].sort((x, y) => x.localeCompare(y));
+}
+
+/** Does a copy item match the language or culture configured for a market? */
+export function copyFitsMarket(cfg: SimConfig, c: Copy, market: string) {
+  const want = cfg.marketLanguages?.[market];
+  if (!want) return true;
+  const w = want.toLowerCase();
+  const cul = (c.culture ?? '').toLowerCase();
+  return cul === w || c.lang.toLowerCase() === w || cul.startsWith(w + '-') || (w.includes('-') && c.lang.toLowerCase() === w.split('-')[0]);
 }
