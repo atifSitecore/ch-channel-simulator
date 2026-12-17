@@ -137,10 +137,12 @@ export function App({ cfg, api, entityId, height }: AppProps) {
       setAssetId((cur) => (cur && d.assets.some((a) => a.id === cur) ? cur : (d.assets.find((a) => a.isMaster && a.src) ?? d.assets.find((a) => a.src))?.id));
       setCopyId((d.copy.find((c) => c.kind === 'Ad' && c.lang === 'en') ?? d.copy.find((c) => c.lang === 'en') ?? d.copy[0])?.id);
       setOfferId(d.offers[0]?.id);
-      const start = d.campaign.start ? dayStart(d.campaign.start) : dayStart(Date.now());
-      const end = d.campaign.end ? dayStart(d.campaign.end) : start + 30 * DAY;
+      // Open on a date when the creatives are live: today if it falls in the live window, else a few days in.
+      const w = liveWindow(d.campaign, d.offers[0]);
+      const start = w.start ? dayStart(w.start) : dayStart(Date.now());
+      const end = w.end ? dayStart(w.end) : start + 30 * DAY;
       const now = dayStart(Date.now());
-      setDay(now >= start && now <= end ? now : Math.min(start + 4 * DAY, end));
+      setDay(now >= start && now <= end ? now : Math.max(start, Math.min(start + 4 * DAY, end)));
       push({ origin: 'hub', title: `Loaded ${d.campaign.name}`, desc: `${d.assets.length} images, ${d.copy.length} copy items, ${d.offers.length} offers read from Content Hub.` });
     });
   }, [campaignId, load, push]);
