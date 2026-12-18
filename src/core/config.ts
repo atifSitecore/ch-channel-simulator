@@ -64,8 +64,11 @@ export interface SimConfig {
     site?: string;
     sites?: Record<string, string>;
   };
-  /** Market label -> copy language or culture (e.g. "ar" or "ar-QA"), used by the market filter. */
-  marketLanguages?: Record<string, string>;
+  /**
+   * Market label -> the market's languages or cultures (e.g. ["ar", "en"] or "fr"), used by the market filter.
+   * A market can have several languages; the first is the default copy language. Language never limits access.
+   */
+  marketLanguages?: Record<string, string | string[]>;
   events?: {
     /** ntfy.sh topic that Content Hub actions post to. Leave out to turn the live feed off. */
     ntfyTopic?: string;

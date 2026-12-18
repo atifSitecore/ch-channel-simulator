@@ -3,7 +3,7 @@ import type { ChApi } from '../core/api';
 import { formatsFor, type SimConfig } from '../core/config';
 import { parseActionBody, subscribeHubSaves, subscribeNtfy, type ChEvent } from '../core/events';
 import { listCampaigns, loadCampaign, resolveLogo } from '../core/loader';
-import { cdpEvent, channelFor, copyFitsMarket, ctaFor, DAY, dayStart, fmtDay, isGlobalAsset, liveWindow, marketsOf, payloadFor, phaseOf, prettyStatus, siteFor } from '../core/logic';
+import { cdpEvent, channelFor, copyFitsMarket, copyLangRank, ctaFor, DAY, dayStart, fmtDay, isGlobalAsset, liveWindow, marketLangs, marketsOf, payloadFor, phaseOf, prettyStatus, siteFor } from '../core/logic';
 import { drawCreative, loadImage, renditionUrl } from '../core/render';
 import type { Asset, Campaign, CampaignData, Format, Phase, PhaseKind } from '../core/types';
 import { Creative, displaySize, type Measure } from './Creative';
@@ -153,7 +153,8 @@ export function App({ cfg, api, entityId, height }: AppProps) {
   const shownAssets = data ? (mk ? data.assets.filter((a) => a.markets.includes(mk) || isGlobalAsset(cfg, a)) : data.assets) : [];
   const fitCopy = data && mk ? data.copy.filter((c) => copyFitsMarket(cfg, c, mk)) : data?.copy ?? [];
   const shownCopy = fitCopy.length ? fitCopy : data?.copy ?? [];
-  const mkLang = mk && cfg.marketLanguages?.[mk] ? langName(cfg.marketLanguages[mk]) : undefined;
+  const mkLangs = mk ? marketLangs(cfg, mk) : [];
+  const mkLang = mkLangs.length ? listNames(mkLangs.map(langName)) : undefined;
   const pickMarket = (m: string) => {
     setMarket(m);
     if (!data) return;
@@ -165,7 +166,7 @@ export function App({ cfg, api, entityId, height }: AppProps) {
       const own = data.assets.filter((a) => a.markets.includes(m) && a.src);
       const glob = data.assets.filter((a) => isGlobalAsset(cfg, a) && a.src);
       setAssetId((own.find(approved) ?? own[0] ?? glob.find((a) => a.isMaster) ?? glob[0])?.id);
-      const fits = data.copy.filter((c) => copyFitsMarket(cfg, c, m));
+      const fits = data.copy.filter((c) => copyFitsMarket(cfg, c, m)).sort((x, y) => copyLangRank(cfg, x, m) - copyLangRank(cfg, y, m));
       const pool = fits.length ? fits : data.copy;
       setCopyId((pool.find((c) => c.kind === 'Ad') ?? pool[0])?.id);
     }
@@ -841,6 +842,10 @@ function Proof(p: ProofProps) {
       </figcaption>
     </figure>
   );
+}
+
+function listNames(names: string[]) {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 function langName(code: string) {

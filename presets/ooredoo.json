@@ -43,10 +43,25 @@
     }
   },
   "marketLanguages": {
-    "Qatar": "ar",
-    "Kuwait": "ar",
-    "Oman": "ar",
-    "Algeria": "fr",
-    "Tunisia": "fr"
+    "Qatar": [
+      "ar",
+      "en"
+    ],
+    "Kuwait": [
+      "ar",
+      "en"
+    ],
+    "Oman": [
+      "ar",
+      "en"
+    ],
+    "Algeria": [
+      "fr",
+      "ar"
+    ],
+    "Tunisia": [
+      "fr",
+      "ar"
+    ]
   }
 }

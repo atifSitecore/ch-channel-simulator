@@ -172,11 +172,28 @@ export function marketsOf(cfg: SimConfig, assets: Asset[]) {
   return [...set].sort((x, y) => x.localeCompare(y));
 }
 
-/** Does a copy item match the language or culture configured for a market? */
+/** The languages configured for a market, first one = default. Empty when none are configured. */
+export function marketLangs(cfg: SimConfig, market: string): string[] {
+  const v = cfg.marketLanguages?.[market];
+  if (!v) return [];
+  return (Array.isArray(v) ? v : [v]).map((x) => x.trim()).filter(Boolean);
+}
+
+/** Does a copy item match one of the languages or cultures configured for a market? */
 export function copyFitsMarket(cfg: SimConfig, c: Copy, market: string) {
-  const want = cfg.marketLanguages?.[market];
-  if (!want) return true;
-  const w = want.toLowerCase();
+  const wants = marketLangs(cfg, market);
+  if (!wants.length) return true;
   const cul = (c.culture ?? '').toLowerCase();
-  return cul === w || c.lang.toLowerCase() === w || cul.startsWith(w + '-') || (w.includes('-') && c.lang.toLowerCase() === w.split('-')[0]);
+  const lang = c.lang.toLowerCase();
+  return wants.some((want) => {
+    const w = want.toLowerCase();
+    return cul === w || lang === w || cul.startsWith(w + '-') || (w.includes('-') && lang === w.split('-')[0]);
+  });
+}
+
+/** Rank copy for a market: the market's first language first, then its other languages. */
+export function copyLangRank(cfg: SimConfig, c: Copy, market: string) {
+  const wants = marketLangs(cfg, market).map((w) => w.toLowerCase().split('-')[0]);
+  const i = wants.indexOf(c.lang.toLowerCase());
+  return i < 0 ? wants.length : i;
 }
